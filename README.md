@@ -1,6 +1,8 @@
-# handoff-doc
+# Handoff Doc
 
-A Claude Code skill that turns a decided solution into a handoff doc that every stakeholder can read without asking questions.
+A Claude Code skill for turning a product decision into a handoff that an engineer can build and a tester can check. It takes the problem, the agreed behavior and the affected screens, then lays out the rules, interface copy and test cases in reading order.
+
+[See the sample outline](example-outline.md) · [Read the skill](SKILL.md) · [Install](#install)
 
 ## The problem
 
