@@ -88,6 +88,9 @@ function check(order, promised = order.promised, missing = new Set()) {
     return { ...base, tag: "Needs input", message: `Can't be checked without ${planned.incomplete.what}; as far as it can see, ${fmt(promised)} can be met.` };
   if (slipped.delivery > promised) {
     const r = planned.firstRun;
+    if (!r) {
+      return { ...base, tag: "At risk", message: `Can be delivered by ${fmt(promised)} only if the carrier keeps its planned date. Missing it moves delivery to ${fmt(slipped.delivery)}.` };
+    }
     return { ...base, tag: "At risk", message: `Can be delivered by ${fmt(promised)} only if ${r.line.id} ships on the ${fmt(r.run)} run. Missing it moves delivery to ${fmt(slipped.delivery)}.` };
   }
   return { ...base, tag: "On track" };
