@@ -48,7 +48,7 @@ function lineEffect(line, from, missOne, missing) {
     case "drop-shipped": {
       if (missing.has("dispatchRuns")) return { ready: addWorkingDays(from, settings.customsWorkingDays), fixed: false, missing: "the supplier's dispatch calendar" };
       take(); const run = nextRunOnOrAfter(from, skip);
-      const cleared = missing.has("customsWindow") ? run : addWorkingDays(run, settings.customsWorkingDays);
+      const cleared = !run || missing.has("customsWindow") ? run : addWorkingDays(run, settings.customsWorkingDays);
       return { ready: cleared, fixed: true, run, missing: missing.has("customsWindow") ? "the customs window" : undefined };
     }
     case "carrier-leg":
@@ -73,6 +73,10 @@ function check(order, promised = order.promised, missing = new Set()) {
       if (e.missing && !incomplete) incomplete = { line, what: e.missing };
       if (e.run && !firstRun) firstRun = { line, run: e.run };
       ready = e.ready;
+      if (!ready) {
+        const what = line.source === "carrier-leg" ? "a carrier date" : "another supplier dispatch date";
+        return { delivery: null, firstRun, needsInput, incomplete, exhausted: { line, what } };
+      }
     }
     return { delivery: ready, firstRun, needsInput, incomplete };
   };
@@ -84,8 +88,12 @@ function check(order, promised = order.promised, missing = new Set()) {
     return { ...base, tag: "Off track", message: `Can't be delivered by ${fmt(promised)}. The earliest possible delivery is ${fmt(planned.delivery)}.` };
   if (planned.needsInput)
     return { ...base, tag: "Needs input", message: `Can't be checked until ${planned.needsInput.line.id} has ${planned.needsInput.what}.` };
+  if (planned.exhausted)
+    return { ...base, tag: "Needs input", message: `Can't be checked until ${planned.exhausted.line.id} has ${planned.exhausted.what}.` };
   if (planned.incomplete)
     return { ...base, tag: "Needs input", message: `Can't be checked without ${planned.incomplete.what}; as far as it can see, ${fmt(promised)} can be met.` };
+  if (slipped.exhausted)
+    return { ...base, tag: "At risk", message: `Can be delivered by ${fmt(promised)} as planned. If a fixed date slips, the calendar has no fallback for ${slipped.exhausted.line.id}.` };
   if (slipped.delivery > promised) {
     const r = planned.firstRun;
     if (!r) {
